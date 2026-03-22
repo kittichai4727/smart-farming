@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartFarming — ฟาร์มอัจฉริยะ</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@200;300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #0b1a0d;
+  --bg2:     #0f2012;
+  --panel:   #132916;
+  --panel2:  #1a3520;
+  --border:  rgba(74,200,74,0.18);
+  --accent:  #4ac84a;
+  --accent2: #86efac;
+  --gold:    #fbbf24;
+  --water:   #38bdf8;
+  --danger:  #f87171;
+  --muted:   #4a7a50;
+  --text:    #d1fae5;
+  --dim:     #5a8060;
+  --on:      #4ade80;
+  --off:     #1e2e22;
+  --radius:  14px;
+  --glow-g:  0 0 18px rgba(74,200,74,0.22);
+  --glow-b:  0 0 18px rgba(56,189,248,0.28);
+  --glow-y:  0 0 16px rgba(251,191,36,0.28);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Sarabun',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% -10%, rgba(74,200,74,0.09) 0%,transparent 70%),
+    radial-gradient(ellipse 40% 50% at 5% 95%,  rgba(56,189,248,0.05) 0%,transparent 70%);
+  pointer-events:none;z-index:0;
+}
+
+/* ===== HEADER ===== */
+header{
+  position:sticky;top:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:8px;
+  padding:12px 22px;
+  background:rgba(11,26,13,0.93);
+  backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  display:flex;align-items:center;gap:9px;
+  font-size:1.15rem;font-weight:700;color:var(--accent);letter-spacing:.04em;
+}
+.logo span{color:var(--text);font-weight:200}
+.hdr-mid{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.net-chip{
+  display:flex;align-items:center;gap:6px;
+  background:rgba(74,200,74,0.08);border:1px solid rgba(74,200,74,0.25);
+  padding:4px 12px;border-radius:20px;
+  font-family:'Share Tech Mono',monospace;font-size:.68rem;color:var(--accent2);
+}
+.net-chip.blue{color:var(--water);border-color:rgba(56,189,248,.28);background:rgba(56,189,248,.06)}
+.dot-live{width:7px;height:7px;border-radius:50%;background:var(--on);box-shadow:0 0 6px var(--on);animation:bl 2s infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.25}}
+.hdr-right{display:flex;align-items:center;gap:12px}
+#hclock{font-family:'Share Tech Mono',monospace;font-size:.88rem;color:var(--accent)}
+#hdate{font-size:.65rem;color:var(--muted);margin-top:1px}
+
+/* ===== MAIN ===== */
+main{
+  position:relative;z-index:1;
+  max-width:1320px;margin:0 auto;
+  padding:18px 14px 40px;
+  display:flex;flex-direction:column;gap:14px;
+}
+
+/* ===== WEATHER ROW ===== */
+.weather-row{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+}
+.wcard{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:12px;padding:13px 15px;
+  transition:box-shadow .3s;
+}
+.wcard:hover{box-shadow:var(--glow-g)}
+.wlabel{font-size:.62rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:4px}
+.wicon{font-size:1.5rem;margin-bottom:2px}
+.wval{font-family:'Share Tech Mono',monospace;font-size:1.45rem;color:var(--accent2);line-height:1.1}
+.wsub{font-size:.68rem;color:var(--dim);margin-top:3px}
+
+/* ===== SECTION TITLE ===== */
+.sec-title{
+  display:flex;align-items:center;gap:10px;
+  font-size:.65rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);
+}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ===== FARM WRAPPER ===== */
+.farm-wrap{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:18px;padding:18px 16px;
+  position:relative;
+}
+.farm-statusbar{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  margin-bottom:16px;flex-wrap:wrap;
+}
+
+/* ===== FARM GRID ===== */
+/* Layout: [left-plots] [L hydro] [R hydro] [right-plots] */
+.farm-grid{
+  display:grid;
+  grid-template-columns:1fr 130px 130px 1fr;
+  gap:10px;
+  align-items:start;
+}
+.side-col{display:flex;flex-direction:column;gap:10px}
+
+/* ===== PLOT CARD ===== */
+.pcard{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:10px 12px;
+  position:relative;overflow:hidden;
+  transition:border-color .25s,box-shadow .25s;
+}
+.pcard:hover{border-color:rgba(74,200,74,.4);box-shadow:var(--glow-g)}
+.pcard::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(30,70,35,.3) 0%,transparent 55%);
+  pointer-events:none;
+}
+.p-badge{
+  position:absolute;bottom:7px;right:9px;
+  font-size:1.5rem;font-weight:800;
+  color:rgba(255,255,255,0.08);
+  font-family:'Sarabun',sans-serif;user-select:none;letter-spacing:-.02em;
+}
+.p-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:7px}
+.p-name{font-size:.8rem;font-weight:600;color:var(--accent2)}
+.p-crop{font-size:.63rem;color:var(--muted)}
+
+/* Solar panel icon top */
+.p-solar{
+  width:28px;height:14px;border-radius:3px;
+  background:linear-gradient(135deg,#1a3a6a,#2563eb);
+  border:1px solid rgba(56,130,246,.4);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.5rem;color:rgba(147,197,253,.7);flex-shrink:0;
+}
+
+/* sensors */
+.p-sensors{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px}
+.schip{
+  display:flex;align-items:center;gap:3px;
+  background:rgba(0,0,0,.28);border-radius:5px;
+  padding:3px 7px;border:1px solid rgba(255,255,255,.05);
+  font-family:'Share Tech Mono',monospace;font-size:.65rem;
+}
+.schip.h{color:var(--water)}.schip.t{color:var(--gold)}
+
+/* controls */
+.p-ctrls{display:flex;gap:5px;flex-wrap:wrap}
+.cbtn{
+  display:flex;align-items:center;gap:3px;
+  padding:4px 8px;border-radius:7px;border:1px solid;
+  cursor:pointer;font-size:.63rem;font-family:'Sarabun',sans-serif;
+  transition:all .2s;user-select:none;white-space:nowrap;
+}
+.cbtn.w{border-color:rgba(56,189,248,.3);color:var(--water);background:rgba(56,189,248,.06)}
+.cbtn.w.on{background:rgba(56,189,248,.2);border-color:var(--water);box-shadow:0 0 9px rgba(56,189,248,.3)}
+.cbtn.l{border-color:rgba(251,191,36,.3);color:var(--gold);background:rgba(251,191,36,.06)}
+.cbtn.l.on{background:rgba(251,191,36,.2);border-color:var(--gold);box-shadow:0 0 9px rgba(251,191,36,.3)}
+.cled{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.35;transition:opacity .2s,box-shadow .2s}
+.cbtn.on .cled{opacity:1;box-shadow:0 0 5px currentColor}
+
+/* ===== CENTER HYDROPONIC COLUMNS ===== */
+.hydro-col{
+  background:var(--panel2);
+  border:1px solid rgba(56,189,248,.18);
+  border-radius:12px;
+  padding:10px 8px;
+  display:flex;flex-direction:column;
+  align-items:center;gap:5px;
+  min-height:360px;
+}
+.hydro-title{
+  font-family:'Share Tech Mono',monospace;
+  font-size:.9rem;font-weight:700;color:var(--accent);
+  letter-spacing:.12em;margin-bottom:3px;
+}
+.hydro-rail{
+  flex:1;width:100%;
+  background:linear-gradient(180deg,rgba(56,189,248,.05) 0%,rgba(74,200,74,.05) 100%);
+  border:1px solid rgba(56,189,248,.12);
+  border-radius:8px;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:space-evenly;
+  padding:8px 4px;position:relative;overflow:hidden;
+}
+.hydro-rail::before{
+  content:'';position:absolute;left:50%;top:0;bottom:0;
+  width:2px;transform:translateX(-50%);
+  background:linear-gradient(180deg,rgba(56,189,248,.4),rgba(74,200,74,.4));
+}
+.hplant{font-size:1rem;line-height:1;z-index:1}
+.hflow{font-size:.5rem;color:rgba(56,189,248,.4);font-family:'Share Tech Mono',monospace}
+.hschip{
+  display:flex;align-items:center;gap:3px;
+  background:rgba(0,0,0,.3);border-radius:5px;
+  padding:3px 7px;border:1px solid rgba(255,255,255,.05);
+  font-family:'Share Tech Mono',monospace;font-size:.63rem;
+  width:100%;justify-content:center;
+}
+.hschip.h{color:var(--water)}.hschip.t{color:var(--gold)}
+.hcbtn{
+  display:flex;align-items:center;gap:3px;
+  padding:5px 6px;border-radius:7px;border:1px solid;
+  cursor:pointer;font-size:.62rem;font-family:'Sarabun',sans-serif;
+  transition:all .2s;user-select:none;
+  width:100%;justify-content:center;
+}
+.hcbtn.w{border-color:rgba(56,189,248,.3);color:var(--water);background:rgba(56,189,248,.06)}
+.hcbtn.w.on{background:rgba(56,189,248,.2);border-color:var(--water);box-shadow:0 0 9px rgba(56,189,248,.3)}
+.hcbtn.l{border-color:rgba(251,191,36,.3);color:var(--gold);background:rgba(251,191,36,.06)}
+.hcbtn.l.on{background:rgba(251,191,36,.2);border-color:var(--gold);box-shadow:0 0 9px rgba(251,191,36,.3)}
+
+/* ===== BOTTOM PANEL ===== */
+.bottom-panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px 18px;
+}
+.bot-top{
+  display:flex;align-items:center;gap:8px;margin-bottom:14px;
+}
+.bot-icon{font-size:1.1rem}
+.bot-head{font-size:.88rem;font-weight:600;color:var(--accent2)}
+.bot-sub{font-size:.65rem;color:var(--muted);margin-left:2px}
+.status-hub{
+  display:flex;align-items:center;gap:6px;margin-left:auto;
+  font-family:'Share Tech Mono',monospace;font-size:.68rem;
+}
+.hub-dot{width:8px;height:8px;border-radius:50%;background:var(--on);box-shadow:0 0 8px var(--on);animation:bl 2s infinite}
+
+.bot-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:10px;
+}
+.big-btn{
+  display:flex;align-items:center;gap:12px;
+  background:var(--panel2);border:1px solid var(--border);
+  border-radius:12px;padding:12px 14px;cursor:pointer;
+  transition:all .25s;user-select:none;
+}
+.big-btn:hover{border-color:rgba(74,200,74,.35)}
+.big-btn.pw{border-color:var(--water);background:rgba(56,189,248,.1);box-shadow:var(--glow-b)}
+.big-btn.pl{border-color:var(--gold);background:rgba(251,191,36,.1);box-shadow:var(--glow-y)}
+.big-btn.pg{border-color:var(--on);background:rgba(74,222,128,.08);box-shadow:var(--glow-g)}
+.btn-ico{font-size:1.6rem;flex-shrink:0}
+.btn-info{flex:1}
+.btn-name{font-size:.82rem;font-weight:600;color:var(--text)}
+.btn-stat{font-size:.65rem;color:var(--muted);font-family:'Share Tech Mono',monospace;margin-top:2px}
+.sw{
+  position:relative;width:42px;height:23px;
+  background:var(--off);border-radius:23px;
+  flex-shrink:0;transition:background .3s;
+}
+.sw::after{
+  content:'';position:absolute;top:3px;left:3px;
+  width:17px;height:17px;border-radius:50%;background:#fff;
+  transition:transform .3s;
+}
+.big-btn.pw .sw,.big-btn.pl .sw,.big-btn.pg .sw{background:var(--on)}
+.big-btn.pw .sw::after,.big-btn.pl .sw::after,.big-btn.pg .sw::after{transform:translateX(19px)}
+
+.bot-indicators{
+  display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;
+  padding-top:12px;border-top:1px solid var(--border);
+}
+.ind-item{
+  display:flex;align-items:center;gap:7px;
+  font-size:.72rem;color:var(--dim);
+  font-family:'Share Tech Mono',monospace;
+}
+.ind-dot{width:8px;height:8px;border-radius:50%;transition:all .3s}
+
+/* ===== TOAST ===== */
+#toasts{position:fixed;bottom:18px;right:18px;z-index:9999;display:flex;flex-direction:column;gap:7px}
+.toast{
+  background:var(--panel2);border:1px solid var(--border);
+  border-radius:10px;padding:9px 15px;font-size:.76rem;color:var(--text);
+  animation:tin .3s ease,tout .3s 2.7s ease forwards;
+  box-shadow:0 4px 20px rgba(0,0,0,.5);
+}
+.toast.b{border-color:rgba(56,189,248,.4)}
+.toast.y{border-color:rgba(251,191,36,.4)}
+.toast.g{border-color:rgba(74,200,74,.4)}
+@keyframes tin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes tout{to{opacity:0}}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:860px){
+  .farm-grid{
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:auto auto;
+  }
+  .side-col.left{grid-column:1;grid-row:1}
+  .hcol-l{grid-column:1;grid-row:2}
+  .hcol-r{grid-column:2;grid-row:2}
+  .side-col.right{grid-column:2;grid-row:1}
+  .weather-row{grid-template-columns:1fr 1fr}
+}
+@media(max-width:560px){
+  .weather-row{grid-template-columns:1fr 1fr}
+  .farm-grid{grid-template-columns:1fr}
+  .side-col.left,.hcol-l,.hcol-r,.side-col.right{grid-column:1;grid-row:auto}
+  .hdr-mid{display:none}
+  header{padding:10px 14px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header>
+  <div class="logo">🌿 Smart<span>Farming</span></div>
+  <div class="hdr-mid">
+    <div class="net-chip"><span class="dot-live"></span>PLOT STATUS: ALL ACTIVE</div>
+    <div class="net-chip blue">📡 NETWORK: CONNECTED</div>
+  </div>
+  <div class="hdr-right">
+    <div>
+      <div id="hclock">--:--:--</div>
+      <div id="hdate"></div>
+    </div>
+    <div style="width:8px;height:8px;border-radius:50%;background:var(--on);box-shadow:0 0 8px var(--on);animation:bl 2s infinite"></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- WEATHER -->
+  <div class="weather-row">
+    <div class="wcard">
+      <div class="wlabel">🌡 อุณหภูมิภายนอก</div>
+      <div class="wicon" id="wico">⏳</div>
+      <div class="wval" id="wtemp">--°C</div>
+      <div class="wsub" id="wdesc">กำลังโหลด...</div>
+    </div>
+    <div class="wcard">
+      <div class="wlabel">💧 ความชื้นสัมพัทธ์</div>
+      <div class="wicon">🌊</div>
+      <div class="wval" id="whum">--%</div>
+      <div class="wsub" id="wloc">📍 --</div>
+    </div>
+    <div class="wcard">
+      <div class="wlabel">🌬 ความเร็วลม</div>
+      <div class="wicon">💨</div>
+      <div class="wval" id="wwind">-- m/s</div>
+      <div class="wsub" id="wfeel">ความรู้สึก --°C</div>
+    </div>
+    <div class="wcard">
+      <div class="wlabel">☁️ สภาพท้องฟ้า</div>
+      <div class="wicon" id="wsky-ico">🌤</div>
+      <div class="wval" style="font-size:.95rem;padding-top:2px" id="wsky">--</div>
+      <div class="wsub" id="wvis">ทัศนวิสัย -- km</div>
+    </div>
+  </div>
+
+  <!-- FARM LAYOUT -->
+  <div class="sec-title">🌱 แผนผังแปลงเพาะปลูก Smart Farm Control Panel</div>
+
+  <div class="farm-wrap">
+    <div class="farm-statusbar">
+      <div class="net-chip">📊 PLOT STATUS: ALL ACTIVE</div>
+      <div class="net-chip blue">🔗 AUTO-IRRIGATION HUB: ONLINE</div>
+      <div class="net-chip" style="color:var(--gold);border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.06)">☀️ SOLAR: 98%</div>
+    </div>
+
+    <div class="farm-grid">
+
+      <!-- LEFT: 1L 2L 3L 4L -->
+      <div class="side-col left" id="left-plots"></div>
+
+      <!-- CENTER L -->
+      <div class="hydro-col hcol-l">
+        <div class="hydro-title">L</div>
+        <div class="hydro-rail">
+          <div class="hplant">🥬</div><div class="hflow">▼▼</div>
+          <div class="hplant">🌿</div><div class="hflow">▼▼</div>
+          <div class="hplant">🥬</div><div class="hflow">▼▼</div>
+          <div class="hplant">🌱</div>
+        </div>
+        <div class="hschip h">💧 <span id="cl-h">--%</span></div>
+        <div class="hschip t">🌡 <span id="cl-t">--°C</span></div>
+        <div class="hcbtn w" onclick="hToggle(this,'cl-water','water')"><span class="cled"></span>💧 รดน้ำ</div>
+        <div class="hcbtn l" onclick="hToggle(this,'cl-light','light')"><span class="cled"></span>💡 ไฟ</div>
+      </div>
+
+      <!-- CENTER R -->
+      <div class="hydro-col hcol-r">
+        <div class="hydro-title">R</div>
+        <div class="hydro-rail">
+          <div class="hplant">🌿</div><div class="hflow">▼▼</div>
+          <div class="hplant">🥬</div><div class="hflow">▼▼</div>
+          <div class="hplant">🌱</div><div class="hflow">▼▼</div>
+          <div class="hplant">🌿</div>
+        </div>
+        <div class="hschip h">💧 <span id="cr-h">--%</span></div>
+        <div class="hschip t">🌡 <span id="cr-t">--°C</span></div>
+        <div class="hcbtn w" onclick="hToggle(this,'cr-water','water')"><span class="cled"></span>💧 รดน้ำ</div>
+        <div class="hcbtn l" onclick="hToggle(this,'cr-light','light')"><span class="cled"></span>💡 ไฟ</div>
+      </div>
+
+      <!-- RIGHT: 1R 2R 3R 4R -->
+      <div class="side-col right" id="right-plots"></div>
+
+    </div>
+  </div>
+
+  <!-- BOTTOM CONTROL PANEL -->
+  <div class="sec-title">⚙️ แผงควบคุมหลัก — Auto-Irrigation Hub</div>
+
+  <div class="bottom-panel">
+    <div class="bot-top">
+      <div class="bot-icon">🏭</div>
+      <div>
+        <div class="bot-head">ระบบควบคุมกลาง</div>
+        <div class="bot-sub">Main Control System</div>
+      </div>
+      <div class="status-hub">
+        <div class="hub-dot"></div> STATUS: ONLINE
+      </div>
+    </div>
+
+    <div class="bot-grid">
+      <div class="big-btn" id="mb-pump" onclick="mainToggle('pump')">
+        <div class="btn-ico">💧</div>
+        <div class="btn-info">
+          <div class="btn-name">ปั๊มน้ำหลัก</div>
+          <div class="btn-stat" id="ms-pump">OFF · 0.0 L/min</div>
+        </div>
+        <div class="sw"></div>
+      </div>
+      <div class="big-btn" id="mb-light" onclick="mainToggle('light')">
+        <div class="btn-ico">💡</div>
+        <div class="btn-info">
+          <div class="btn-name">ไฟส่องสว่างฟาร์ม</div>
+          <div class="btn-stat" id="ms-light">OFF · 0 W</div>
+        </div>
+        <div class="sw"></div>
+      </div>
+      <div class="big-btn" id="mb-fan" onclick="mainToggle('fan')">
+        <div class="btn-ico">🌀</div>
+        <div class="btn-info">
+          <div class="btn-name">พัดลมระบายอากาศ</div>
+          <div class="btn-stat" id="ms-fan">OFF · Speed 0</div>
+        </div>
+        <div class="sw"></div>
+      </div>
+      <div class="big-btn" id="mb-fert" onclick="mainToggle('fert')">
+        <div class="btn-ico">🧪</div>
+        <div class="btn-info">
+          <div class="btn-name">ระบบให้ปุ๋ย</div>
+          <div class="btn-stat" id="ms-fert">OFF · EC 0.0 mS</div>
+        </div>
+        <div class="sw"></div>
+      </div>
+      <div class="big-btn" id="mb-heat" onclick="mainToggle('heat')">
+        <div class="btn-ico">🔆</div>
+        <div class="btn-info">
+          <div class="btn-name">ระบบความร้อน</div>
+          <div class="btn-stat" id="ms-heat">OFF · 0°C</div>
+        </div>
+        <div class="sw"></div>
+      </div>
+      <div class="big-btn" id="mb-cam" onclick="mainToggle('cam')">
+        <div class="btn-ico">📷</div>
+        <div class="btn-info">
+          <div class="btn-name">กล้องวงจรปิด</div>
+          <div class="btn-stat" id="ms-cam">OFF · 0 cams</div>
+        </div>
+        <div class="sw"></div>
+      </div>
+    </div>
+
+    <!-- Indicators -->
+    <div class="bot-indicators">
+      <div class="ind-item">
+        <div class="ind-dot" id="ind-pump" style="background:rgba(56,189,248,.2)"></div>
+        <span id="lbl-pump">ปั๊มน้ำ: หยุด</span>
+      </div>
+      <div class="ind-item">
+        <div class="ind-dot" id="ind-light" style="background:rgba(251,191,36,.2)"></div>
+        <span id="lbl-light">ไฟส่องสว่าง: ปิด</span>
+      </div>
+      <div class="ind-item">
+        <div class="ind-dot" id="ind-fan" style="background:rgba(74,200,74,.2)"></div>
+        <span id="lbl-fan">พัดลม: ปิด</span>
+      </div>
+      <div class="ind-item" style="margin-left:auto">
+        <span>⚡</span>
+        <span id="energy-lbl">พลังงานวันนี้: 0.0 kWh</span>
+      </div>
+    </div>
+  </div>
+
+</main>
+<div id="toasts"></div>
+
+<script>
+// ===== WEATHER =====
+const API_KEY = '5a805d2da1d7a9a1b46dc243230a47dc';
+const CITY    = 'Bangkok';
+const icoMap  = {
+  '01d':'☀️','01n':'🌙','02d':'⛅','02n':'🌥','03d':'☁️','03n':'☁️',
+  '04d':'☁️','04n':'☁️','09d':'🌧','09n':'🌧','10d':'🌦','10n':'🌧',
+  '11d':'⛈','11n':'⛈','13d':'❄️','13n':'❄️','50d':'🌫','50n':'🌫'
+};
+let outsideTemp = 30;
+
+async function loadWeather() {
+  try {
+    const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${CITY}&appid=${API_KEY}&units=metric&lang=th`);
+    const d = await res.json();
+    if (d.cod !== 200) throw 0;
+    outsideTemp = Math.round(d.main.temp);
+    document.getElementById('wico').textContent   = icoMap[d.weather[0].icon] || '🌡';
+    document.getElementById('wtemp').textContent  = `${outsideTemp}°C`;
+    document.getElementById('wdesc').textContent  = d.weather[0].description;
+    document.getElementById('whum').textContent   = `${d.main.humidity}%`;
+    document.getElementById('wloc').textContent   = `📍 ${d.name}, ${d.sys.country}`;
+    document.getElementById('wwind').textContent  = `${d.wind.speed} m/s`;
+    document.getElementById('wfeel').textContent  = `ความรู้สึก ${Math.round(d.main.feels_like)}°C`;
+    document.getElementById('wsky').textContent   = d.weather[0].description;
+    document.getElementById('wvis').textContent   = `ทัศนวิสัย ${d.visibility?(d.visibility/1000).toFixed(1):'--'} km`;
+    updatePlotTemps();
+  } catch(e) {
+    document.getElementById('wdesc').textContent = '⚠️ โหลดไม่ได้';
+  }
+}
+loadWeather();
+setInterval(loadWeather, 5*60*1000);
+
+// ===== PLOT DEFINITIONS =====
+const leftPlots = [
+  {id:'1L', crop:'ผักกาดหอม', emoji:'🥬'},
+  {id:'2L', crop:'หัวไชเท้า',  emoji:'🌿'},
+  {id:'3L', crop:'ผักบุ้ง',    emoji:'🌱'},
+  {id:'4L', crop:'ผักโขม',    emoji:'🌿'},
+];
+const rightPlots = [
+  {id:'1R', crop:'มันฝรั่ง',  emoji:'🌱'},
+  {id:'2R', crop:'มะเขือ',    emoji:'🫑'},
+  {id:'3R', crop:'แครอท',     emoji:'🥕'},
+  {id:'4R', crop:'สมุนไพร',   emoji:'🌿'},
+];
+
+function rH(){ return (52 + Math.random()*38).toFixed(1) }
+function rT(base){ return (base - 3 + Math.random()*7).toFixed(1) }
+
+function makePlot(p) {
+  const id = p.id;
+  return `
+<div class="pcard">
+  <div class="p-badge">${id}</div>
+  <div class="p-head">
+    <div>
+      <div class="p-name">${p.emoji} แปลง ${id}</div>
+      <div class="p-crop">${p.crop}</div>
+    </div>
+    <div class="p-solar" title="Solar Panel">☀</div>
+  </div>
+  <div class="p-sensors">
+    <div class="schip h">💧 <span id="h-${id}">${rH()}%</span></div>
+    <div class="schip t">🌡 <span id="t-${id}">--°C</span></div>
+  </div>
+  <div class="p-ctrls">
+    <div class="cbtn w" onclick="plotToggle(this,'${id}','water')"><span class="cled"></span>💧 รดน้ำ</div>
+    <div class="cbtn l" onclick="plotToggle(this,'${id}','light')"><span class="cled"></span>💡 ไฟ</div>
+  </div>
+</div>`;
+}
+
+document.getElementById('left-plots').innerHTML  = leftPlots.map(makePlot).join('');
+document.getElementById('right-plots').innerHTML = rightPlots.map(makePlot).join('');
+
+function updatePlotTemps() {
+  [...leftPlots,...rightPlots].forEach(p => {
+    const el = document.getElementById(`t-${p.id}`);
+    if(el) el.textContent = `${rT(outsideTemp)}°C`;
+  });
+  document.getElementById('cl-t').textContent = `${rT(outsideTemp)}°C`;
+  document.getElementById('cr-t').textContent = `${rT(outsideTemp)}°C`;
+  document.getElementById('cl-h').textContent = `${rH()}%`;
+  document.getElementById('cr-h').textContent = `${rH()}%`;
+}
+setTimeout(updatePlotTemps, 500);
+setInterval(() => {
+  [...leftPlots,...rightPlots].forEach(p=>{
+    const h=document.getElementById(`h-${p.id}`);
+    if(h) h.textContent=`${rH()}%`;
+  });
+}, 30000);
+
+// ===== PLOT TOGGLE =====
+function plotToggle(el, plotId, type) {
+  el.classList.toggle('on');
+  const on = el.classList.contains('on');
+  const lbl = type==='water'?'รดน้ำ':'ไฟ';
+  toast(`${on?'✅ เปิด':'⭕ ปิด'} ${lbl} แปลง ${plotId}`, type==='water'?'b':'y');
+  calcEnergy();
+}
+function hToggle(el, key, type) {
+  el.classList.toggle('on');
+  const on = el.classList.contains('on');
+  const col = key.startsWith('cl')?'L':'R';
+  toast(`${on?'✅ เปิด':'⭕ ปิด'} ${type==='water'?'รดน้ำ':'ไฟ'} แถว ${col}`, type==='water'?'b':'y');
+  calcEnergy();
+}
+
+// ===== MAIN TOGGLES =====
+const mState = {pump:false,light:false,fan:false,fert:false,heat:false,cam:false};
+const mConf = {
+  pump:  {on:'ON · 12.4 L/min', off:'OFF · 0.0 L/min', cls:'pw', w:150},
+  light: {on:'ON · 480 W',      off:'OFF · 0 W',        cls:'pl', w:480},
+  fan:   {on:'ON · Speed 3',    off:'OFF · Speed 0',    cls:'pg', w:80},
+  fert:  {on:'ON · EC 2.1 mS',  off:'OFF · EC 0.0 mS', cls:'pg', w:60},
+  heat:  {on:'ON · 32°C',       off:'OFF · 0°C',        cls:'pg', w:200},
+  cam:   {on:'ON · 4 cams',     off:'OFF · 0 cams',    cls:'pg', w:40},
+};
+const mName = {pump:'ปั๊มน้ำหลัก',light:'ไฟส่องสว่าง',fan:'พัดลม',fert:'ระบบปุ๋ย',heat:'ระบบความร้อน',cam:'กล้อง'};
+
+function mainToggle(key) {
+  mState[key] = !mState[key];
+  const on  = mState[key];
+  const cfg = mConf[key];
+  const el  = document.getElementById(`mb-${key}`);
+  // clear all cls
+  ['pw','pl','pg'].forEach(c => el.classList.remove(c));
+  if(on) el.classList.add(cfg.cls);
+  document.getElementById(`ms-${key}`).textContent = on ? cfg.on : cfg.off;
+  toast(`${on?'✅':'⭕'} ${mName[key]} ${on?'เปิด':'ปิด'}`, on?(key==='light'?'y':key==='pump'?'b':'g'):'');
+  updateIndicators();
+  calcEnergy();
+}
+
+function updateIndicators() {
+  // pump
+  const pd = document.getElementById('ind-pump');
+  const pl = document.getElementById('lbl-pump');
+  pd.style.background = mState.pump ? 'var(--water)':'rgba(56,189,248,.2)';
+  pd.style.boxShadow  = mState.pump ? '0 0 8px var(--water)':'none';
+  pl.textContent = `ปั๊มน้ำ: ${mState.pump?'กำลังทำงาน':'หยุด'}`;
+  // light
+  const ld = document.getElementById('ind-light');
+  const ll = document.getElementById('lbl-light');
+  ld.style.background = mState.light ? 'var(--gold)':'rgba(251,191,36,.2)';
+  ld.style.boxShadow  = mState.light ? '0 0 8px var(--gold)':'none';
+  ll.textContent = `ไฟส่องสว่าง: ${mState.light?'เปิด':'ปิด'}`;
+  // fan
+  const fd = document.getElementById('ind-fan');
+  const fl = document.getElementById('lbl-fan');
+  fd.style.background = mState.fan ? 'var(--on)':'rgba(74,200,74,.2)';
+  fd.style.boxShadow  = mState.fan ? '0 0 8px var(--on)':'none';
+  fl.textContent = `พัดลม: ${mState.fan?'กำลังทำงาน':'ปิด'}`;
+}
+
+function calcEnergy() {
+  let w = 0;
+  Object.entries(mState).forEach(([k,v]) => { if(v) w += mConf[k].w; });
+  document.querySelectorAll('.cbtn.on,.hcbtn.on').forEach(() => w += 25);
+  const kwh = (w/1000*8).toFixed(1);
+  document.getElementById('energy-lbl').textContent = `พลังงานวันนี้: ${kwh} kWh  (${w} W)`;
+}
+
+// ===== CLOCK =====
+function tick() {
+  const n = new Date();
+  document.getElementById('hclock').textContent = n.toLocaleTimeString('th-TH');
+  document.getElementById('hdate').textContent  = n.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
+}
+setInterval(tick,1000); tick();
+
+// ===== TOAST =====
+function toast(msg, type='') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>el.remove(), 3200);
+}
+</script>
+</body>
+</html>
